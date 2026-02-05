@@ -2,7 +2,7 @@
 
 <div class="mb-6 flex justify-between items-center">
     <div>
-        <a href="/item" class="text-blue-600 hover:text-blue-800 flex items-center mb-2">
+        <a href="<?= Security::url('/item') ?>" class="text-blue-600 hover:text-blue-800 flex items-center mb-2">
             <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
             Back to Items
         </a>
@@ -10,7 +10,7 @@
         <p class="text-sm text-gray-500 font-mono"><?= Security::e($item['sku']) ?></p>
     </div>
     <?php if (RBAC::can('inventory.manage')): ?>
-        <a href="/item/edit/<?= $item['item_id'] ?>" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg">
+        <a href="<?= Security::url('/item/edit/' . $item['item_id']) ?>" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg">
             Edit Item
         </a>
     <?php endif; ?>
@@ -118,7 +118,7 @@
             <h3 class="text-lg font-semibold text-gray-800 mb-4 border-b pb-2">Recent Movements</h3>
             <p class="text-sm text-gray-500 text-center py-4 italic">No recent movements found</p>
             <div class="mt-4">
-                <a href="/stock/movements?item_id=<?= $item['item_id'] ?>" class="text-sm text-blue-600 hover:text-blue-800 font-medium">View Full History →</a>
+                <a href="<?= Security::url('/stock/movements') ?>?item_id=<?= $item['item_id'] ?>" class="text-sm text-blue-600 hover:text-blue-800 font-medium">View Full History →</a>
             </div>
         </div>
     </div>

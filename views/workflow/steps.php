@@ -6,11 +6,16 @@
             <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
             Back to Configuration
         </a>
-        <h2 class="text-2xl font-bold text-gray-800">Manage Steps: <?= Security::e($template['template_name']) ?></h2>
+        <h2 class="text-2xl font-bold text-gray-800"><?= $canEdit ? 'Manage' : 'View' ?> Steps: <?= Security::e($template['template_name']) ?></h2>
+        <?php if ($template['template_type'] === 'global'): ?>
+            <p class="text-sm text-yellow-700 font-medium mt-1">Global workflow applied to all requests</p>
+        <?php endif; ?>
     </div>
-    <button onclick="openAddModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-bold shadow-sm">
-        + Add Step
-    </button>
+    <?php if ($canEdit): ?>
+        <button onclick="openAddModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-bold shadow-sm">
+            + Add Step
+        </button>
+    <?php endif; ?>
 </div>
 
 <div class="bg-white rounded-lg shadow overflow-hidden">
@@ -40,11 +45,13 @@
                         <?= $step['condition_type'] == 'none' ? 'Always runs' : 'Conditional' ?>
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                        <?php if (!$step['is_system_step'] || Auth::isGeneralAdminManager()): ?>
+                        <?php if ($canEdit && (!$step['is_system_step'] || Auth::isGeneralAdminManager())): ?>
                             <form action="<?= Security::url('/workflow/deleteStep/' . $step['workflow_step_id']) ?>" method="POST" class="inline" onsubmit="return confirm('Remove this step?')">
                                 <?= Security::csrfInput() ?>
                                 <button type="submit" class="text-red-600 hover:text-red-900">Remove</button>
                             </form>
+                        <?php elseif (!$canEdit): ?>
+                            <span class="text-gray-400 italic text-xs">View Only</span>
                         <?php else: ?>
                             <span class="text-gray-400 italic text-xs">Locked (System)</span>
                         <?php endif; ?>
@@ -55,6 +62,7 @@
     </table>
 </div>
 
+<?php if ($canEdit): ?>
 <!-- Add Step Modal -->
 <div id="addModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
     <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
@@ -62,7 +70,7 @@
             <h3 class="text-lg font-bold text-gray-900 mb-4">Add Workflow Step</h3>
             <form action="<?= Security::url('/workflow/addStep/' . $template['workflow_template_id']) ?>" method="POST" class="space-y-4">
                 <?= Security::csrfInput() ?>
-                
+
                 <div>
                     <label class="block text-sm font-medium text-gray-700">Step Order *</label>
                     <input type="number" name="step_order" value="<?= count($steps) + 1 ?>" required class="mt-1 w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
@@ -105,3 +113,4 @@ function closeModal() {
     document.getElementById('addModal').classList.add('hidden');
 }
 </script>
+<?php endif; ?>

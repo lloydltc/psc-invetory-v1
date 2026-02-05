@@ -78,7 +78,7 @@
         </div>
 
         <div class="flex justify-end space-x-3">
-            <a href="/item" class="bg-gray-100 hover:bg-gray-200 text-gray-800 px-4 py-2 rounded-lg">Cancel</a>
+            <a href="<?= Security::url('/item') ?>" class="bg-gray-100 hover:bg-gray-200 text-gray-800 px-4 py-2 rounded-lg">Cancel</a>
             <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg">Update Item</button>
         </div>
     </form>

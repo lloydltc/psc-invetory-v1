@@ -105,7 +105,7 @@
     <div class="space-y-6">
         <div class="bg-white rounded-lg shadow overflow-hidden">
             <div class="px-6 py-4 border-b bg-gray-50">
-                <h3 class="text-lg font-semibold text-gray-800">System Templates (Mandatory)</h3>
+                <h3 class="text-lg font-semibold text-gray-800">System Templates (Global)</h3>
             </div>
             <div class="p-6">
                 <div class="space-y-4">
@@ -115,7 +115,7 @@
                                 <h4 class="font-bold text-gray-900"><?= Security::e($t['template_name']) ?></h4>
                                 <p class="text-xs text-gray-600">These steps are appended to all requests automatically.</p>
                             </div>
-                            <a href="<?= Security::url('/workflow/viewSteps/' . $t['workflow_template_id']) ?>" class="text-yellow-700 hover:underline text-sm font-bold">View →</a>
+                            <a href="<?= Security::url('/workflow/viewSteps/' . $t['workflow_template_id']) ?>" class="text-yellow-700 hover:underline text-sm font-bold">Edit Steps →</a>
                         </div>
                     <?php endforeach; ?>
                 </div>

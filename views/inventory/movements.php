@@ -3,14 +3,14 @@
 <div class="mb-6 flex justify-between items-center">
     <h2 class="text-2xl font-bold text-gray-800">Stock Movements</h2>
     <div class="flex space-x-2">
-        <a href="/item/stockLevels" class="bg-gray-100 hover:bg-gray-200 text-gray-800 px-4 py-2 rounded-lg">
+        <a href="<?= Security::url('/item/stockLevels') ?>" class="bg-gray-100 hover:bg-gray-200 text-gray-800 px-4 py-2 rounded-lg">
             Back to Balances
         </a>
     </div>
 </div>
 
 <div class="bg-white rounded-lg shadow p-6 mb-6">
-    <form action="/item/movements" method="GET" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+    <form action="<?= Security::url('/item/movements') ?>" method="GET" class="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Item</label>
             <select name="item_id" class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
@@ -48,7 +48,7 @@
             <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg mr-2">
                 Filter
             </button>
-            <a href="/item/movements" class="text-gray-500 hover:text-gray-700 px-4 py-2">Clear</a>
+            <a href="<?= Security::url('/item/movements') ?>" class="text-gray-500 hover:text-gray-700 px-4 py-2">Clear</a>
         </div>
     </form>
 </div>

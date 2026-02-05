@@ -115,7 +115,7 @@ class GRVController
         $items = $_POST['items'] ?? [];
         if (empty($items)) {
             Session::flash('error', 'At least one item is required');
-            Response::redirect('/grv/create');
+            Response::redirect(Security::url('/grv/create'));
         }
 
         Database::beginTransaction();
@@ -200,13 +200,13 @@ class GRVController
             }
 
             Session::flash('success', 'GRV ' . (isset($_POST['submit_for_approval']) ? 'submitted' : 'saved') . ' successfully');
-            Response::redirect('/grv/view/' . $grvId);
+            Response::redirect(Security::url('/grv/view/' . $grvId));
 
         } catch (Exception $e) {
             Database::rollBack();
             Logger::error('GRV creation failed: ' . $e->getMessage());
             Session::flash('error', 'Failed to create GRV: ' . $e->getMessage());
-            Response::redirect('/grv/create');
+            Response::redirect(Security::url('/grv/create'));
         }
     }
 
@@ -221,7 +221,7 @@ class GRVController
         $grv = GoodsReceivedVoucher::getWithDetails($grvId);
         if (!$grv) {
             Session::flash('error', 'GRV not found');
-            Response::redirect('/grv');
+            Response::redirect(Security::url('/grv'));
         }
 
         $items = GRVItem::getByGrv($grvId);
@@ -262,7 +262,7 @@ class GRVController
         $grv = GoodsReceivedVoucher::find($grvId);
         if (!$grv || $grv['status'] !== 'pending_approval') {
             Session::flash('error', 'Invalid GRV or status for approval');
-            Response::redirect('/grv/view/' . $grvId);
+            Response::redirect(Security::url('/grv/view/' . $grvId));
         }
 
         $items = GRVItem::getByGrv($grvId);
@@ -379,11 +379,11 @@ class GRVController
         $grv = GoodsReceivedVoucher::find($grvId);
         if (!$grv || $grv['status'] == 'approved' || $grv['status'] == 'cancelled') {
             Session::flash('error', 'Cannot cancel this GRV');
-            Response::redirect('/grv/view/' . $grvId);
+            Response::redirect(Security::url('/grv/view/' . $grvId));
         }
 
         GoodsReceivedVoucher::update($grvId, ['status' => 'cancelled']);
         Session::flash('success', 'GRV cancelled');
-        Response::redirect('/grv/view/' . $grvId);
+        Response::redirect(Security::url('/grv/view/' . $grvId));
     }
 }

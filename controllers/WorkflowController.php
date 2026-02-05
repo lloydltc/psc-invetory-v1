@@ -117,21 +117,41 @@ class WorkflowController
         $template = WorkflowTemplate::find($templateId);
         if (!$template) Response::notFound();
 
+        // Check if user can edit this template
+        $canEdit = false;
+        if ($template['template_type'] === 'global') {
+            // Global templates require admin manager permission
+            $canEdit = RBAC::can('request.view_all');
+        } else {
+            // Department templates require configure permission
+            $canEdit = RBAC::can('workflow.configure');
+        }
+
         $steps = WorkflowStep::getByTemplate($templateId);
         $roles = Role::all();
 
         Response::view('workflow/steps', [
             'template' => $template,
             'steps' => $steps,
-            'roles' => $roles
+            'roles' => $roles,
+            'canEdit' => $canEdit
         ]);
     }
 
     public function addStep($templateId)
     {
         Auth::requireAuth();
-        RBAC::require('workflow.configure');
         Security::checkCsrfToken();
+
+        $template = WorkflowTemplate::find($templateId);
+        if (!$template) Response::notFound();
+
+        // Check permissions based on template type
+        if ($template['template_type'] === 'global') {
+            RBAC::require('request.view_all');
+        } else {
+            RBAC::require('workflow.configure');
+        }
 
         $data = [
             'workflow_template_id' => (int)$templateId,
@@ -159,11 +179,21 @@ class WorkflowController
     public function deleteStep($stepId)
     {
         Auth::requireAuth();
-        RBAC::require('workflow.configure');
         Security::checkCsrfToken();
 
         $step = WorkflowStep::find($stepId);
         if (!$step) Response::notFound();
+
+        // Get the template to check permissions
+        $template = WorkflowTemplate::find($step['workflow_template_id']);
+        if (!$template) Response::notFound();
+
+        // Check permissions based on template type
+        if ($template['template_type'] === 'global') {
+            RBAC::require('request.view_all');
+        } else {
+            RBAC::require('workflow.configure');
+        }
 
         if ($step['is_system_step'] && !RBAC::can('request.view_all')) {
             Session::flash('error', 'System steps cannot be deleted');
@@ -174,7 +204,7 @@ class WorkflowController
             WorkflowStep::delete($stepId);
             Session::flash('success', 'Step removed');
         } catch (Exception $e) {
-            Logger::error('Failed to remove step ID ' . $stepId . ': ' . $e->getMessage());
+            Logger::error("Failed to remove step ID {$stepId}: {$e->getMessage()}");
             Session::flash('error', 'Failed to remove step: ' . $e->getMessage());
         }
         Response::back();

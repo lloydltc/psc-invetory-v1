@@ -161,28 +161,29 @@ class RequestController
             $data['vehicle_id'] = !empty($_POST['vehicle_id']) ? (int)$_POST['vehicle_id'] : null;
             $data['fuel_type_id'] = !empty($_POST['fuel_type_id']) ? (int)$_POST['fuel_type_id'] : null;
 
-            $fuelQty = (float)($_POST['fuel_quantity'] ?? 0);
-            Logger::info("Fuel data sanitized: Qty $fuelQty, Type ID {$data['fuel_type_id']}");
+            // Fuel quantity is no longer required at request time - will be set by Admin Manager during approval
+            Logger::info("Fuel data sanitized: Type ID {$data['fuel_type_id']} (quantity to be set by Admin Manager)");
 
-            if (empty($data['departure_point']) || empty($data['destination_point']) || empty($data['fuel_type_id']) || $fuelQty <= 0) {
+            if (empty($data['departure_point']) || empty($data['destination_point']) || empty($data['fuel_type_id'])) {
                 Logger::warning("Fuel validation failed. Missing required fuel fields.");
-                Session::flash('error', 'Departure, Destination, Fuel Type, and a valid Quantity are required for fuel requests.');
+                Session::flash('error', 'Departure, Destination, and Fuel Type are required for fuel requests.');
                 Response::redirect(Security::url('/requests/create'));
             }
 
             $fuelType = Database::fetchOne("SELECT fuel_code FROM fuel_types WHERE fuel_type_id = ?", [$data['fuel_type_id']]);
             $sku = 'FUEL-' . ($fuelType['fuel_code'] ?? 'PETROL');
             $item = Item::findBySku($sku);
-            
+
             if (!$item) {
                 Logger::error("Generic fuel item for SKU '$sku' not found in database.");
                 throw new Exception("Generic fuel item for SKU '$sku' not found. Please contact administrator.");
             }
 
+            // Create fuel request item with quantity 0 - Admin Manager will set the actual quantity during approval
             $fuelItems[] = [
                 'item_id' => $item['item_id'],
-                'quantity' => $fuelQty,
-                'justification' => 'Requested total liters'
+                'quantity' => 0, // Will be set by Admin Manager during approval
+                'justification' => 'Fuel quantity to be determined by Admin Manager'
             ];
         }
 
@@ -236,10 +237,11 @@ class RequestController
 
             foreach ($items as $item) {
                 $isCustom = isset($item['is_custom']) && $item['is_custom'] == 1;
-                
+
                 if (!$isCustom && empty($item['item_id'])) continue;
                 if ($isCustom && empty($item['custom_item_name'])) continue;
-                if (empty($item['quantity'])) continue;
+                // Allow zero quantity for fuel requests (set by Admin Manager later)
+                if (!isset($item['quantity']) || ($item['quantity'] === '' && $requestType !== 'fuel')) continue;
 
                 RequestItem::create([
                     'request_id' => $requestId,
@@ -426,22 +428,45 @@ class RequestController
         Auth::requireAuth();
         // Only Admin Manager or General Admin can edit items
         if (!Auth::isAdminManager() && !Auth::isGeneralAdminManager()) {
-            Response::error('Unauthorized');
+            Response::json(['success' => false, 'message' => 'Unauthorized'], 403);
+            return;
         }
 
         $data = json_decode(file_get_contents('php://input'), true);
         $quantity = (float)($data['quantity'] ?? 0);
 
         if ($quantity <= 0) {
-            Response::error('Quantity must be greater than zero');
+            Response::json(['success' => false, 'message' => 'Quantity must be greater than zero'], 400);
+            return;
         }
 
         try {
-            RequestItem::update($reqItemId, ['quantity_requested' => $quantity]);
-            Logger::logActivity(Auth::id(), 'request_item_update', "Updated request item $reqItemId to quantity $quantity");
-            Response::success(['message' => 'Quantity updated']);
+            // For fuel requests, also set quantity_approved when Admin Manager sets the quantity
+            $item = Database::fetchOne("SELECT ri.*, r.request_type FROM request_items ri
+                                       JOIN requests r ON ri.request_id = r.request_id
+                                       WHERE ri.request_item_id = ?", [$reqItemId]);
+
+            if (!$item) {
+                Response::json(['success' => false, 'message' => 'Request item not found'], 404);
+                return;
+            }
+
+            // Update quantity_requested and quantity_approved for fuel items
+            if ($item['request_type'] === 'fuel') {
+                RequestItem::update($reqItemId, [
+                    'quantity_requested' => $quantity,
+                    'quantity_approved' => $quantity
+                ]);
+                Logger::logActivity(Auth::id(), 'request_item_update', "Set fuel quantity for request item $reqItemId to $quantity liters (requested and approved)");
+            } else {
+                RequestItem::update($reqItemId, ['quantity_requested' => $quantity]);
+                Logger::logActivity(Auth::id(), 'request_item_update', "Updated request item $reqItemId to quantity $quantity");
+            }
+
+            Response::json(['success' => true, 'message' => 'Quantity updated successfully']);
         } catch (Exception $e) {
-            Response::error($e->getMessage());
+            Logger::error("Failed to update item $reqItemId: " . $e->getMessage());
+            Response::json(['success' => false, 'message' => $e->getMessage()], 500);
         }
     }
 

@@ -2,7 +2,7 @@
 
 <div class="mb-6 flex justify-between items-center">
     <div>
-        <a href="/supplier" class="text-blue-600 hover:text-blue-800 flex items-center mb-2">
+        <a href="<?= Security::url('/supplier') ?>" class="text-blue-600 hover:text-blue-800 flex items-center mb-2">
             <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
             Back to Suppliers
         </a>
@@ -10,7 +10,7 @@
         <p class="text-sm text-gray-500 font-mono"><?= Security::e($supplier['supplier_code']) ?></p>
     </div>
     <?php if (RBAC::can('inventory.manage')): ?>
-        <a href="/supplier/edit/<?= $supplier['supplier_id'] ?>" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg">
+        <a href="<?= Security::url('/supplier/edit/' . $supplier['supplier_id']) ?>" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg">
             Edit Supplier
         </a>
     <?php endif; ?>
@@ -77,7 +77,7 @@
                         <?php foreach ($recentGrvs as $grv): ?>
                             <tr>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-blue-600">
-                                    <a href="/grv/view/<?= $grv['grv_id'] ?>"><?= Security::e($grv['grv_number']) ?></a>
+                                    <a href="<?= Security::url('/grv/view/' . $grv['grv_id']) ?>"><?= Security::e($grv['grv_number']) ?></a>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                                     <?= date('d M Y', strtotime($grv['received_date'])) ?>
@@ -101,7 +101,7 @@
                 </tbody>
             </table>
             <div class="px-6 py-3 bg-gray-50 border-t">
-                <a href="/grv?supplier_id=<?= $supplier['supplier_id'] ?>" class="text-sm text-blue-600 hover:text-blue-800 font-medium">View All GRVs for this supplier →</a>
+                <a href="<?= Security::url('/grv') ?>?supplier_id=<?= $supplier['supplier_id'] ?>" class="text-sm text-blue-600 hover:text-blue-800 font-medium">View All GRVs for this supplier →</a>
             </div>
         </div>
     </div>

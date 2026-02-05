@@ -98,7 +98,7 @@ class Security
     }
 
     /**
-     * Generate a URL with the base path
+     * Generate a URL with the base path (Traditional PHP routing)
      *
      * @param string $path Path relative to root
      * @return string
@@ -107,13 +107,73 @@ class Security
     {
         $scriptName = $_SERVER['SCRIPT_NAME'];
         $baseDir = rtrim(dirname($scriptName), '/\\');
-        
-        // Ensure path starts with /
-        if ($path !== '' && $path[0] !== '/') {
-            $path = '/' . $path;
+
+        // Remove leading slash if present
+        $path = ltrim($path, '/');
+
+        // If empty path, return base directory
+        if ($path === '') {
+            return $baseDir . '/';
         }
-        
-        return $baseDir . $path;
+
+        // Check if URL is already processed (contains .php?action= or .php? or just .php)
+        if (strpos($path, '.php') !== false) {
+            // Already processed, return as-is with baseDir if not already present
+            if (strpos($path, $baseDir) === 0) {
+                return $path;
+            }
+            return $baseDir . '/' . $path;
+        }
+
+        // Check if this is a static asset (images, CSS, JS, etc.)
+        // Static assets should be returned as-is, not converted to controller/action
+        $staticPaths = ['assets', 'uploads', 'images', 'css', 'js', 'fonts', 'downloads'];
+        $parts = explode('/', $path);
+        $firstPart = $parts[0];
+
+        if (in_array($firstPart, $staticPaths) || preg_match('/\.(png|jpg|jpeg|gif|svg|css|js|ico|pdf|woff|woff2|ttf|eot)$/i', $path)) {
+            // This is a static asset, return the direct path
+            return $baseDir . '/' . $path;
+        }
+
+        // Convert old-style URLs to new .php file URLs
+        // Examples:
+        // /dashboard -> /dashboard.php
+        // /requests/create -> /requests.php?action=create
+        // /requests/view/123 -> /requests.php?action=view&id=123
+        // /auth/logout -> /logout.php
+
+        $controller = $parts[0];
+        $action = $parts[1] ?? null;
+        $id = $parts[2] ?? null;
+
+        // Special mappings
+        $fileMap = [
+            'auth' => 'login',
+            'item' => 'inventory',
+            'supplier' => 'suppliers',
+        ];
+
+        // Map controller to file name
+        $fileName = $fileMap[$controller] ?? $controller;
+
+        // Special case: auth/logout
+        if ($controller === 'auth' && $action === 'logout') {
+            return $baseDir . '/logout.php';
+        }
+
+        // Build URL
+        if ($action === null || $action === 'index') {
+            // No action, just the file
+            return $baseDir . '/' . $fileName . '.php';
+        } else {
+            // Has action
+            $url = $baseDir . '/' . $fileName . '.php?action=' . $action;
+            if ($id !== null) {
+                $url .= '&id=' . $id;
+            }
+            return $url;
+        }
     }
 
     /**

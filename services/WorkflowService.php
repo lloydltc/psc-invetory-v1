@@ -120,6 +120,24 @@ class WorkflowService
         $instance = WorkflowInstance::find($stepInstance['workflow_instance_id']);
         $request = Request::getWithDetails($instance['request_id']);
 
+        // Validate fuel quantity for fuel requests when Admin Manager is approving
+        if ($request['request_type'] === 'fuel') {
+            $userRole = Database::fetchOne("SELECT role_key FROM roles WHERE role_id = ?", [Auth::roleId()]);
+            if ($userRole && in_array($userRole['role_key'], ['admin_mgr', 'general_admin_mgr'])) {
+                // Check if fuel quantity has been set
+                $fuelItem = Database::fetchOne(
+                    "SELECT ri.* FROM request_items ri
+                     JOIN items i ON ri.item_id = i.item_id
+                     WHERE ri.request_id = ? AND i.sku LIKE 'FUEL-%'",
+                    [$request['request_id']]
+                );
+
+                if ($fuelItem && $fuelItem['quantity_requested'] <= 0) {
+                    throw new Exception("Please set the fuel quantity before approving this fuel request.");
+                }
+            }
+        }
+
         Database::beginTransaction();
         try {
             // 1. Update current step

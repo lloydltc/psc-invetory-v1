@@ -3,7 +3,7 @@
 <div class="mb-6 flex justify-between items-center">
     <h2 class="text-2xl font-bold text-gray-800">Fuel Coupon Inventory</h2>
     <div class="flex space-x-2">
-        <a href="/fuel/vehicles" class="bg-gray-100 hover:bg-gray-200 text-gray-800 px-4 py-2 rounded-lg">
+        <a href="<?= Security::url('/fuel/vehicles') ?>" class="bg-gray-100 hover:bg-gray-200 text-gray-800 px-4 py-2 rounded-lg">
             Manage Vehicles
         </a>
     </div>

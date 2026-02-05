@@ -104,22 +104,16 @@ class Response
     }
 
     /**
-     * Redirect to URL
+     * Redirect to URL (Traditional PHP routing)
      *
      * @param string $url URL
      * @param int $statusCode Status code (301, 302)
      */
     public static function redirect($url, $statusCode = 302)
     {
-        // Prepend base path if it's a local redirect (starts with /)
+        // If it's a local redirect (starts with / but not //), use Security::url()
         if (strpos($url, '/') === 0 && strpos($url, '//') !== 0) {
-            $scriptName = $_SERVER['SCRIPT_NAME'];
-            $baseDir = rtrim(dirname($scriptName), '/\\');
-            
-            // Avoid double prepending if baseDir is already at the start of url
-            if (empty($baseDir) || strpos($url, $baseDir . '/') !== 0) {
-                $url = $baseDir . $url;
-            }
+            $url = Security::url($url);
         }
 
         http_response_code($statusCode);

@@ -3,7 +3,7 @@
 <div class="mb-6 flex justify-between items-center">
     <h2 class="text-2xl font-bold text-gray-800">Fleet Management</h2>
     <?php if (RBAC::can('inventory.manage')): ?>
-        <a href="/fuel/createVehicle" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg">
+        <a href="<?= Security::url('/fuel/createVehicle') ?>" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg">
             Register Vehicle
         </a>
     <?php endif; ?>

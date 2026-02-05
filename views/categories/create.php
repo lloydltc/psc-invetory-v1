@@ -5,7 +5,7 @@
 </div>
 
 <div class="bg-white rounded-lg shadow p-6">
-    <form method="POST" action="/categories/create">
+    <form method="POST" action="<?= Security::url('/categories/create') ?>">
         <?= Security::csrfField() ?>
 
         <div class="mb-4">
@@ -76,7 +76,7 @@
         </div>
 
         <div class="flex justify-end space-x-3">
-            <a href="/categories" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">
+            <a href="<?= Security::url('/categories') ?>" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">
                 Cancel
             </a>
             <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">

@@ -3,7 +3,7 @@
 <div class="mb-6 flex justify-between items-center">
     <h2 class="text-2xl font-bold text-gray-800">Item Categories</h2>
     <?php if (RBAC::can('inventory.manage')): ?>
-        <a href="/categories/create" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg">
+        <a href="<?= Security::url('/categories/create') ?>" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg">
             Add Category
         </a>
     <?php endif; ?>
@@ -64,7 +64,7 @@
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
                             <?php if (RBAC::can('inventory.manage')): ?>
-                                <a href="/categories/edit/<?= $category['category_id'] ?>" class="text-blue-600 hover:text-blue-900">
+                                <a href="<?= Security::url('/categories/edit/' . $category['category_id']) ?>" class="text-blue-600 hover:text-blue-900">
                                     Edit
                                 </a>
                                 <?php if ($category['item_count'] == 0): ?>
@@ -91,7 +91,7 @@ function deleteCategory(categoryId, categoryName) {
 
     const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
 
-    fetch(`/categories/delete/${categoryId}`, {
+    fetch(`<?= Security::url('/categories/delete/') ?>${categoryId}`, {
         method: 'POST',
         headers: {
             'X-CSRF-TOKEN': csrfToken,

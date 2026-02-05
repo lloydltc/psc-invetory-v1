@@ -16,6 +16,8 @@
 
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
     <div class="lg:col-span-2 space-y-6">
+
+
         <div class="bg-white rounded-lg shadow overflow-hidden">
             <div class="px-6 py-4 border-b">
                 <h3 class="text-lg font-semibold text-gray-800">Requested Items</h3>
@@ -33,6 +35,14 @@
                     </tr>
                 </thead>
                 <tbody class="bg-white divide-y divide-gray-200">
+                    <?php if (empty($items)): ?>
+                        <tr>
+                            <td colspan="<?= ($currentPendingStep && (Auth::isAdminManager() || Auth::isGeneralAdminManager())) ? '5' : '4' ?>" class="px-6 py-8 text-center">
+                                <div class="text-red-600 font-bold text-lg mb-2">⚠️ No Items Found</div>
+                                <div class="text-gray-600 text-sm">This request has no items. This may be due to a system error during request creation.</div>
+                            </td>
+                        </tr>
+                    <?php endif; ?>
                     <?php foreach ($items as $item): ?>
                         <tr id="item-row-<?= $item['request_item_id'] ?>">
                             <td class="px-6 py-4">
@@ -179,7 +189,44 @@
             <div class="bg-blue-50 border border-blue-200 rounded-lg p-6 shadow-sm">
                 <h3 class="text-lg font-bold text-blue-900 mb-2">Action Required</h3>
                 <p class="text-sm text-blue-700 mb-4">This request is currently awaiting your approval at the <strong><?= Security::e($currentPendingStep['step_name'] ?? 'Current') ?></strong> step.</p>
-                
+
+
+                <?php if ($request['request_type'] === 'fuel' && (Auth::isAdminManager() || Auth::isGeneralAdminManager())): ?>
+                    <?php
+                    // Find the fuel item in the request
+                    $fuelItem = null;
+                    foreach ($items as $item) {
+                        if (strpos($item['sku'], 'FUEL-') === 0) {
+                            $fuelItem = $item;
+                            break;
+                        }
+                    }
+                    ?>
+
+                    <?php if ($fuelItem): ?>
+                        <div class="<?= $fuelItem['quantity_requested'] == 0 ? 'bg-yellow-50 border-yellow-300' : 'bg-blue-50 border-blue-300' ?> border rounded-lg p-4 mb-4">
+                            <h4 class="text-sm font-bold <?= $fuelItem['quantity_requested'] == 0 ? 'text-yellow-900' : 'text-blue-900' ?> mb-2">
+                                <?= $fuelItem['quantity_requested'] == 0 ? 'Set Fuel Quantity' : 'Adjust Fuel Quantity' ?>
+                            </h4>
+                            <p class="text-xs <?= $fuelItem['quantity_requested'] == 0 ? 'text-yellow-700' : 'text-blue-700' ?> mb-3">
+                                <?= $fuelItem['quantity_requested'] == 0 ?
+                                    'As Admin Manager, you must set the approved fuel quantity for this request before approving.' :
+                                    'You can adjust the fuel quantity if needed before approving.' ?>
+                            </p>
+                            <div class="flex items-center space-x-2">
+                                <label class="text-sm font-medium text-gray-700">Total Liters:</label>
+                                <input type="number" step="0.01" id="fuelQuantityInput"
+                                       class="w-32 rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm"
+                                       placeholder="0.00" min="0.01" value="<?= $fuelItem['quantity_requested'] > 0 ? $fuelItem['quantity_requested'] : '' ?>" required>
+                                <button type="button" onclick="setFuelQuantity(<?= $fuelItem['request_item_id'] ?>)"
+                                        class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium py-1 px-3 rounded">
+                                    <?= $fuelItem['quantity_requested'] == 0 ? 'Set Quantity' : 'Update Quantity' ?>
+                                </button>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                <?php endif; ?>
+
                 <form id="detailApprovalForm" method="POST" class="space-y-4">
                     <?= Security::csrfInput() ?>
                     <textarea name="comments" rows="2" class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm" placeholder="Add comments (optional)..."></textarea>
@@ -195,12 +242,81 @@
             </div>
 
             <script>
+            function setFuelQuantity(reqItemId) {
+                const quantityInput = document.getElementById('fuelQuantityInput');
+                const newQty = parseFloat(quantityInput.value);
+
+                if (!newQty || newQty <= 0) {
+                    alert('Please enter a valid fuel quantity greater than zero.');
+                    return;
+                }
+
+                const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+                const btn = event.target;
+                const originalText = btn.textContent;
+                btn.disabled = true;
+                btn.textContent = 'Setting...';
+
+                const url = '<?= Security::url('/requests.php?action=updateItem&id=') ?>' + reqItemId;
+                console.log('Updating fuel quantity:', { url, reqItemId, newQty });
+
+                fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken
+                    },
+                    body: JSON.stringify({ quantity: newQty })
+                })
+                .then(res => {
+                    console.log('Response status:', res.status);
+                    if (!res.ok) {
+                        return res.text().then(text => {
+                            console.error('Error response body:', text);
+                            throw new Error(`HTTP ${res.status}: ${text.substring(0, 200)}`);
+                        });
+                    }
+                    return res.json();
+                })
+                .then(data => {
+                    console.log('Response data:', data);
+                    if (data.success) {
+                        alert('Fuel quantity set successfully to ' + newQty + ' liters.\n\nThe quantity has been recorded as both requested and approved.');
+                        location.reload();
+                    } else {
+                        alert('Error: ' + (data.message || 'Unknown error occurred'));
+                        btn.disabled = false;
+                        btn.textContent = originalText;
+                    }
+                })
+                .catch(err => {
+                    console.error('Fuel quantity update error:', err);
+                    alert('Failed to set fuel quantity.\n\n' + err.message + '\n\nCheck console for details.');
+                    btn.disabled = false;
+                    btn.textContent = originalText;
+                });
+            }
+
             function submitAction(action) {
                 const form = document.getElementById('detailApprovalForm');
+
+                <?php if ($request['request_type'] === 'fuel' && (Auth::isAdminManager() || Auth::isGeneralAdminManager())): ?>
+                    <?php if ($fuelItem && $fuelItem['quantity_requested'] == 0): ?>
+                        if (action === 'approve') {
+                            alert('Please set the fuel quantity before approving this request.');
+                            return;
+                        }
+                    <?php endif; ?>
+                <?php endif; ?>
+
                 const confirmMsg = action === 'approve' ? 'Are you sure you want to approve this request?' : 'Are you sure you want to reject this request?';
-                
+
                 if (confirm(confirmMsg)) {
-                    form.action = `<?= Security::url('/requests/') ?>${action}/<?= $currentPendingStep['workflow_step_instance_id'] ?>`;
+                    if (action === 'approve') {
+                        form.action = '<?= Security::url('/requests/approve/' . $currentPendingStep['workflow_step_instance_id']) ?>';
+                    } else {
+                        form.action = '<?= Security::url('/requests/reject/' . $currentPendingStep['workflow_step_instance_id']) ?>';
+                    }
                     form.submit();
                 }
             }
@@ -215,8 +331,8 @@
             }
 
             const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
-            
-            fetch(`<?= Security::url('/requests/updateItem/') ?>${reqItemId}`, {
+
+            fetch('<?= Security::url('/requests.php?action=updateItem&id=') ?>' + reqItemId, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -235,8 +351,8 @@
             if (!confirm('Are you sure you want to remove this item from the request?')) return;
 
             const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
-            
-            fetch(`<?= Security::url('/requests/removeItem/') ?>${reqItemId}`, {
+
+            fetch('<?= Security::url('/requests.php?action=removeItem&id=') ?>' + reqItemId, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

@@ -20,4 +20,5 @@ INSERT INTO system_config (config_key, config_value, config_type, description, i
 ('require_password_complexity', 'true', 'boolean', 'Require password complexity (uppercase, lowercase, number)', FALSE),
 ('fuel_coupon_expiry_alert_days', '30', 'number', 'Days before expiry to alert for fuel coupons', TRUE),
 ('enable_workflow_sla_reminders', 'true', 'boolean', 'Enable SLA reminders for pending approvals', TRUE),
-('sla_reminder_hours_before', '2', 'number', 'Hours before SLA due to send reminder', TRUE);
+('sla_reminder_hours_before', '2', 'number', 'Hours before SLA due to send reminder', TRUE),
+('fuel_coupon_selection_mode', 'manual', 'string', 'Fuel coupon selection mode: auto or manual', TRUE);

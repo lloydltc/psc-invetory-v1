@@ -142,7 +142,7 @@
                             <input type="checkbox" name="request_company_vehicle" id="request_company_vehicle_fuel" value="1" class="rounded text-blue-600 focus:ring-blue-500 h-4 w-4 border-gray-300" onchange="toggleVehicleSelect(this)">
                             <label for="request_company_vehicle_fuel" class="ml-2 block text-sm text-gray-900">Requesting a Company Vehicle?</label>
                         </div>
-                        <div>
+                        <div class="md:col-span-2">
                             <label class="block text-sm font-medium text-gray-700 mb-1">Fuel Type *</label>
                             <select name="fuel_type_id" required class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
                                 <option value="">-- Select Fuel Type --</option>
@@ -150,10 +150,7 @@
                                     <option value="<?= $ft['fuel_type_id'] ?>"><?= Security::e($ft['fuel_type_name']) ?></option>
                                 <?php endforeach; ?>
                             </select>
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Total Liters Requested *</label>
-                            <input type="number" step="0.01" name="fuel_quantity" required class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" placeholder="e.g. 200">
+                            <p class="mt-1 text-xs text-gray-500">Note: The quantity of fuel will be determined by the Admin Manager during approval.</p>
                         </div>
                         <div class="md:col-span-2">
                             <label class="block text-sm font-medium text-gray-700 mb-1">Purpose / Justification *</label>

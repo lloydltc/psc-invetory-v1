@@ -56,22 +56,54 @@ class IssueController
 
         // Fetch available coupons if it's a fuel request
         $availableCoupons = [];
+        $couponSelectionMode = 'manual'; // Default
+        $autoSelectedCoupons = [];
+
         if ($request['request_type'] === 'fuel') {
-            $sql = "SELECT c.*, i.item_name 
+            // Get coupon selection mode from system config
+            $couponSelectionMode = SystemConfig::get('fuel_coupon_selection_mode', 'manual');
+
+            $sql = "SELECT c.*, i.item_name
                     FROM fuel_coupons c
                     JOIN items i ON c.item_id = i.item_id
-                    WHERE c.status = 'available' 
+                    WHERE c.status = 'available'
                     AND c.fuel_type_id = ?
                     AND (c.expiry_date IS NULL OR c.expiry_date >= CURRENT_DATE)
                     ORDER BY c.coupon_serial_number ASC";
             $availableCoupons = Database::fetchAll($sql, [$request['fuel_type_id']]);
+
+            // Auto-select coupons if in auto mode
+            if ($couponSelectionMode === 'auto') {
+                // Find the fuel item to get the approved quantity
+                $fuelItem = null;
+                foreach ($items as $item) {
+                    if (strpos($item['sku'], 'FUEL-') === 0) {
+                        $fuelItem = $item;
+                        break;
+                    }
+                }
+
+                if ($fuelItem) {
+                    $requiredQty = $fuelItem['quantity_approved'] - $fuelItem['quantity_issued'];
+                    $totalSelected = 0;
+
+                    foreach ($availableCoupons as $coupon) {
+                        if ($totalSelected >= $requiredQty) break;
+
+                        $autoSelectedCoupons[] = $coupon['coupon_id'];
+                        $totalSelected += $coupon['coupon_value'];
+                    }
+                }
+            }
         }
 
         Response::view('issue/create', [
             'request' => $request,
             'items' => $items,
             'stores' => $stores,
-            'availableCoupons' => $availableCoupons
+            'availableCoupons' => $availableCoupons,
+            'couponSelectionMode' => $couponSelectionMode,
+            'autoSelectedCoupons' => $autoSelectedCoupons
         ]);
     }
 
@@ -145,6 +177,45 @@ class IssueController
 
             // Handle individual fuel coupons if any
             $selectedCoupons = $_POST['selected_coupons'] ?? [];
+
+            // If no coupons selected manually, check if we need to auto-select
+            if (empty($selectedCoupons)) {
+                $request = Request::find($requestId);
+                if ($request['request_type'] === 'fuel') {
+                    $couponSelectionMode = SystemConfig::get('fuel_coupon_selection_mode', 'manual');
+
+                    if ($couponSelectionMode === 'auto') {
+                        // Auto-select coupons based on quantity issued
+                        $fuelItemQty = 0;
+                        foreach ($items as $reqItemId => $data) {
+                            $reqItem = RequestItem::find($reqItemId);
+                            if ($reqItem && strpos($reqItem['sku'] ?? '', 'FUEL-') === 0) {
+                                $fuelItemQty = (float)($data['quantity'] ?? 0);
+                                break;
+                            }
+                        }
+
+                        if ($fuelItemQty > 0) {
+                            $sql = "SELECT coupon_id, coupon_value
+                                    FROM fuel_coupons
+                                    WHERE status = 'available'
+                                    AND fuel_type_id = ?
+                                    AND (expiry_date IS NULL OR expiry_date >= CURRENT_DATE)
+                                    ORDER BY coupon_serial_number ASC";
+                            $availableCoupons = Database::fetchAll($sql, [$request['fuel_type_id']]);
+
+                            $totalSelected = 0;
+                            foreach ($availableCoupons as $coupon) {
+                                if ($totalSelected >= $fuelItemQty) break;
+
+                                $selectedCoupons[] = $coupon['coupon_id'];
+                                $totalSelected += $coupon['coupon_value'];
+                            }
+                        }
+                    }
+                }
+            }
+
             if (!empty($selectedCoupons)) {
                 $request = Request::find($requestId);
                 foreach ($selectedCoupons as $couponId) {

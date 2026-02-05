@@ -33,7 +33,7 @@
             </div>
         <?php endif; ?>
 
-        <form action="<?= Security::url('/auth/do-login') ?>" method="POST">
+        <form action="login.php" method="POST">
             <?= Security::csrfField() ?>
 
             <div class="mb-6">
@@ -83,12 +83,6 @@
             </button>
         </form>
 
-        <div class="mt-8 text-center">
-            <p class="text-sm text-gray-600">Default credentials:</p>
-            <p class="text-xs text-gray-500 mt-1">
-                <strong>Username:</strong> admin &nbsp;|&nbsp; <strong>Password:</strong> Admin@123
-            </p>
-        </div>
     </div>
 </body>
 </html>

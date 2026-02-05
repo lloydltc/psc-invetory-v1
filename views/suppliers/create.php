@@ -1,7 +1,7 @@
 <?php $pageTitle = 'Add Supplier'; ?>
 
 <div class="mb-6">
-    <a href="/supplier" class="text-blue-600 hover:text-blue-800 flex items-center mb-2">
+    <a href="<?= Security::url('/supplier') ?>" class="text-blue-600 hover:text-blue-800 flex items-center mb-2">
         <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
         Back to Suppliers
     </a>
@@ -9,7 +9,7 @@
 </div>
 
 <div class="bg-white rounded-lg shadow p-6">
-    <form action="/supplier/store" method="POST">
+    <form action="<?= Security::url('/supplier/store') ?>" method="POST">
         <?= Security::csrfInput() ?>
         
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
@@ -62,7 +62,7 @@
         </div>
 
         <div class="flex justify-end space-x-3">
-            <a href="/supplier" class="bg-gray-100 hover:bg-gray-200 text-gray-800 px-4 py-2 rounded-lg">Cancel</a>
+            <a href="<?= Security::url('/supplier') ?>" class="bg-gray-100 hover:bg-gray-200 text-gray-800 px-4 py-2 rounded-lg">Cancel</a>
             <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg">Create Supplier</button>
         </div>
     </form>
